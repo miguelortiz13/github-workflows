@@ -55,7 +55,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: SBOM (SPDX JSON)
-        uses: anchore/sbom-action@v0.24.2
+        uses: anchore/sbom-action@v0.24.4
         with:
           image: ${{ inputs.image-ref }}
           format: spdx-json
