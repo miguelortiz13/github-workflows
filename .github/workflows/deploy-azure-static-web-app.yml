@@ -124,6 +124,7 @@ jobs:
           path: ${{ inputs.working-directory }}/${{ inputs.output-dir }}
           retention-days: 1
           if-no-files-found: error
+          overwrite: true  # al relanzar un job fallido, el artefacto del intento anterior ya existe
 
   deploy:
     needs: build
