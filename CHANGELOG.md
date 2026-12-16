@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/miguelortiz13/github-workflows/compare/v0.4.0...v0.5.0) (2026-12-16)
+
+
+### Features
+
+* despliegues más rápidos (SWA en dos fases, jobs en paralelo, un solo Trivy) ([#25](https://github.com/miguelortiz13/github-workflows/issues/25)) ([110cdde](https://github.com/miguelortiz13/github-workflows/commit/110cdde548868ba516943bf0bb596bdf42cf8d4a))
+
 ## [0.4.0](https://github.com/miguelortiz13/github-workflows/compare/v0.3.1...v0.4.0) (2026-10-24)
 
 
