@@ -14,6 +14,10 @@ name: Deploy Azure Static Web App (reutilizable)
 #           VITE_API_URL=${{ vars.NEXPOS_API_URL }}
 #         verify-paths: / /login
 #
+# Para compilar en paralelo con otros jobs y publicar después (por ejemplo, tras
+# desplegar el API): un job con `mode: build` sin `needs`, y otro con
+# `mode: publish` que dependa de ambos. Comparten el artefacto swa-<sha>.
+#
 # Variables de build sensibles: pásalas en el secreto `build-secrets` con el
 # mismo formato (KEY=VALUE por línea).
 
@@ -47,6 +51,16 @@ on:
         description: Variables de build no sensibles, KEY=VALUE por línea.
         type: string
         default: ""
+      mode:
+        description: >-
+          all = compila y publica (por defecto). build = solo compila y sube el artefacto, sin environment ni
+          Azure, para correr en paralelo con otros jobs. publish = descarga ese artefacto y publica.
+        type: string
+        default: all
+      artifact-name:
+        description: Artefacto entre build y publish. Vacío = swa-<sha>.
+        type: string
+        default: ""
       verify-paths:
         description: Rutas que deben responder 200 tras publicar (separadas por espacios).
         type: string
@@ -66,16 +80,23 @@ permissions:
   contents: read
 
 jobs:
-  deploy:
+  build:
+    if: inputs.mode != 'publish'
     runs-on: ubuntu-latest
-    environment: ${{ inputs.environment }}
     permissions:
       contents: read
-      id-token: write
     defaults:
       run:
         working-directory: ${{ inputs.working-directory }}
     steps:
+      - name: Modo válido
+        if: inputs.mode != 'all' && inputs.mode != 'build'
+        env:
+          MODE: ${{ inputs.mode }}
+        run: |
+          echo "::error::mode debe ser all, build o publish (llegó '$MODE')"
+          exit 1
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
@@ -96,6 +117,32 @@ jobs:
           done < <(printf '%s\n%s\n' "$BUILD_ENV" "$BUILD_SECRETS")
           unset BUILD_ENV BUILD_SECRETS
           bash -c "$BUILD_COMMAND"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.artifact-name || format('swa-{0}', github.sha) }}
+          path: ${{ inputs.working-directory }}/${{ inputs.output-dir }}
+          retention-days: 1
+          if-no-files-found: error
+          overwrite: true  # al relanzar un job fallido, el artefacto del intento anterior ya existe
+
+  deploy:
+    needs: build
+    # always(): con mode=publish el build se salta y el deploy corre igual; si el build falla, no se publica.
+    if: >-
+      always() && (
+        (inputs.mode == 'all' && needs.build.result == 'success') ||
+        (inputs.mode == 'publish' && needs.build.result == 'skipped'))
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.artifact-name || format('swa-{0}', github.sha) }}
+          path: publicar
 
       # Identificadores como variables de repo o como secretos de repo pasados en
       # `secrets:`. Los secretos del environment NO llegan a un workflow reutilizable.
@@ -120,7 +167,7 @@ jobs:
         with:
           azure_static_web_apps_api_token: ${{ steps.swa.outputs.token }}
           action: upload
-          app_location: ${{ inputs.working-directory }}/${{ inputs.output-dir }}
+          app_location: publicar
           skip_app_build: true
           skip_api_build: true
 

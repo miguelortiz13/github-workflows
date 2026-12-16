@@ -97,7 +97,9 @@ jobs:
           cache-from: type=gha,scope=${{ inputs.image-name }}
           cache-to: type=gha,mode=max,scope=${{ inputs.image-name }}
 
+      # Si el umbral ya cubre CRITICAL y HIGH, su tabla es la misma: no se escanea dos veces.
       - name: Trivy (CRITICAL y HIGH)
+        if: ${{ !(contains(inputs.fail-severity, 'CRITICAL') && contains(inputs.fail-severity, 'HIGH')) }}
         uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: ${{ steps.meta.outputs.image }}:${{ github.sha }}

@@ -17,8 +17,8 @@ Complementa proyectos bajo estandarizacion de Workflows reutilizables en Github 
 | **build** | [`build-node.yml`](.github/workflows/build-node.yml) | npm con caché; ejecuta los scripts que existan (`lint test build` por defecto) y sube lo compilado | `contents: read` |
 | **container** | [`container-build.yml`](.github/workflows/container-build.yml) | Build de la imagen, escaneo **Trivy** (umbral configurable con `fail-severity`) y push a **GHCR** (`<sha>` y `latest`) | `packages: write` |
 | **container** | [`container-sign.yml`](.github/workflows/container-sign.yml) | **SBOM** (SPDX JSON), firma keyless con **Cosign**, atestación y verificación | `packages: write`, `id-token: write` |
-| **deploy** | [`deploy-azure-container-app.yml`](.github/workflows/deploy-azure-container-app.yml) | Despliega en **Azure Container Apps** con OIDC, actualiza los **jobs** que usan la misma imagen y espera la ruta de salud | `id-token: write` |
-| **deploy** | [`deploy-azure-static-web-app.yml`](.github/workflows/deploy-azure-static-web-app.yml) | Compila y publica en **Azure Static Web Apps** y verifica rutas | `id-token: write` |
+| **deploy** | [`deploy-azure-container-app.yml`](.github/workflows/deploy-azure-container-app.yml) | Despliega en **Azure Container Apps** con OIDC, actualiza **en paralelo** los **jobs** que usan la misma imagen y espera la ruta de salud | `id-token: write` |
+| **deploy** | [`deploy-azure-static-web-app.yml`](.github/workflows/deploy-azure-static-web-app.yml) | Compila y publica en **Azure Static Web Apps** y verifica rutas. Con `mode: build` / `mode: publish` compila en paralelo con otros jobs y publica después | `id-token: write` |
 | **security** | [`security-baseline.yml`](.github/workflows/security-baseline.yml) | **Gitleaks** y, en PRs de repos públicos, **dependency review** | `pull-requests: write` |
 
 La infraestructura con Terraform usa por ahora

@@ -95,15 +95,25 @@ jobs:
           IMAGE: ${{ inputs.image }}
           JOBS: ${{ inputs.jobs }}
         run: |
-          for job in $JOBS; do
-            name="${job%\?}"
+          # En paralelo: cada update tarda ~20 s y son independientes.
+          actualizar() {
+            local job="$1" name="${1%\?}"
             if [ "$name" != "$job" ] && ! az containerapp job show -n "$name" -g "$RG" --output none 2>/dev/null; then
               echo "Job opcional $name no existe: se omite."
-              continue
+              return 0
             fi
-            az containerapp job update --name "$name" --resource-group "$RG" --image "$IMAGE" --output none
-            echo "Job $name actualizado" >> "$GITHUB_STEP_SUMMARY"
+            az containerapp job update --name "$name" --resource-group "$RG" --image "$IMAGE" --output none \
+              && echo "Job $name actualizado" >> "$GITHUB_STEP_SUMMARY"
+          }
+          pids=()
+          for job in $JOBS; do
+            actualizar "$job" & pids+=("$!")
           done
+          fallas=0
+          for pid in "${pids[@]}"; do
+            wait "$pid" || fallas=$((fallas + 1))
+          done
+          [ "$fallas" -eq 0 ] || { echo "::error::$fallas job(s) no se actualizaron"; exit 1; }
 
       - name: Verificar salud
         if: inputs.health-path != ''
