@@ -48,7 +48,7 @@ jobs:
         run: |
           [[ "$REF" =~ ^ghcr\.io/.+@sha256:[0-9a-f]{64}$ ]] || { echo "::error::image-ref debe ser una imagen de GHCR por digest, no '$REF'"; exit 1; }
 
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@v4
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
